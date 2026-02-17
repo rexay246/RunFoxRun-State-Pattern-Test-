@@ -37,11 +37,11 @@ public class StandingState : PlayerStateBase
         player.animator.SetFloat("YVelocity", 0);
         if (player.crouchingStillHeld)
         {
-            ChangeState(new CrouchingState(player));
+            ChangeState(player.crouching);
         }
         else if (Mathf.Abs(player.horizontalMovement) > 0.0f)
         {
-            ChangeState(new WalkingState(player));
+            ChangeState(player.walking);
         }
     }
     public override void Exit() { }
@@ -50,32 +50,32 @@ public class StandingState : PlayerStateBase
     {
         if (player.rb.linearVelocity.y < -0.01)
         {
-            ChangeState(new FallingState(player));
+            ChangeState(player.falling);
         }
     }
     public override void MoveHandler(float horizontalInput, float verticalInput)
     {
         if (player.nearLadder && Mathf.Abs(verticalInput) > 0f)
         {
-            ChangeState(new ClimbingState(player));
+            ChangeState(player.climbing);
         }
         if (Mathf.Abs(horizontalInput) > 0f)
         {
-            ChangeState(new WalkingState(player));
+            ChangeState(player.walking);
         }
     }
     public override void JumpHandler(InputAction.CallbackContext context)
     {
         if (player.isGrounded())
         {
-            ChangeState(new JumpingState(player));
+            ChangeState(player.jumping);
         }
     }
     public override void CrouchHandler(InputAction.CallbackContext context)
     {
         if (player.isGrounded())
         {
-            ChangeState(new CrouchingState(player));
+            ChangeState(player.crouching);
         } 
     }
 }
@@ -100,33 +100,33 @@ public class WalkingState : PlayerStateBase
         player.Flip(player.horizontalMovement);
         if (player.rb.linearVelocity.y < -0.1f)
         {
-            ChangeState(new FallingState(player));
+            ChangeState(player.falling);
         }
     }
     public override void MoveHandler(float horizontalInput, float verticalInput)
     {
         if (player.nearLadder && Mathf.Abs(verticalInput) > 0f)
         {
-            ChangeState(new ClimbingState(player));
+            ChangeState(player.climbing);
         }
         if (player.isGrounded() &&
             Mathf.Abs(horizontalInput) <= 0.0f)
         {
-            ChangeState(new StandingState(player));
+            ChangeState(player.standing);
         } 
     }
     public override void JumpHandler(InputAction.CallbackContext context)
     {
         if (player.isGrounded())
         {
-            ChangeState(new JumpingState(player));
+            ChangeState(player.jumping);
         }
     }
     public override void CrouchHandler(InputAction.CallbackContext context)
     {
         if (player.isGrounded())
         {
-            ChangeState(new CrouchingState(player));
+            ChangeState(player.crouching);
         }
     }
 }
@@ -148,20 +148,13 @@ public class CrouchingState : PlayerStateBase
     public override void Update() {
         player.rb.linearVelocity = new Vector2(0, player.rb.linearVelocityY);
     }
-    public override void MoveHandler(float horizontalInput, float verticalInput)
-    {
-        if (player.nearLadder && Mathf.Abs(verticalInput) > 0f)
-        {
-            ChangeState(new ClimbingState(player));
-        }
-    }
     public override void CrouchHandler(InputAction.CallbackContext context)
     {
         if (context.canceled)
         {
             if (player.canStand())
             {
-                ChangeState(new StandingState(player));
+                ChangeState(player.standing);
             }
         }
     }
@@ -171,7 +164,7 @@ public class CrouchingState : PlayerStateBase
         {
             if (player.isGrounded() && player.canStand())
             {
-                ChangeState(new CrouchJumpingState(player));
+                ChangeState(player.crouchJumping);
             }
         }
     }
@@ -180,7 +173,7 @@ public class CrouchingState : PlayerStateBase
         if (context.performed) {
             if (player.isGrounded())
             {
-                ChangeState(new RollingState(player));
+                ChangeState(player.rolling);
             }
         }
     }
@@ -203,18 +196,18 @@ public class JumpingState : PlayerStateBase
         player.Flip(player.horizontalMovement);
         if (player.rb.linearVelocity.y < 0)
         {
-            ChangeState(new FallingState(player));
+            ChangeState(player.falling);
         }
         else if (player.WallCheck() && player.horizontalMovement != 0)
         {
-            ChangeState(new WallSlidingState(player));
+            ChangeState(player.wallSliding);
         }
     }
     public override void MoveHandler(float horizontalInput, float verticalInput)
     {
         if (player.nearLadder && Mathf.Abs(verticalInput) > 0f)
         {
-            ChangeState(new ClimbingState(player));
+            ChangeState(player.climbing);
         }
     }
 }
@@ -256,11 +249,11 @@ public class RollingState : PlayerStateBase
         {
             if (player.canStand())
             {
-                ChangeState(new StandingState(player));
+                ChangeState(player.standing);
             }
             else
             {
-                ChangeState(new CrouchingState(player));
+                ChangeState(player.crouching);
             }
         }
     }
@@ -270,7 +263,7 @@ public class RollingState : PlayerStateBase
         {
             if (player.isGrounded() && player.canStand())
             {
-                ChangeState(new RollJumpingState(player));
+                ChangeState(player.rollJumping);
             }
         }
     }
@@ -284,7 +277,7 @@ public class RollJumpingState : JumpingState
     {
         player.animator.SetTrigger("Jump");
         player.smoke.Play();
-        player.rb.linearVelocity = new Vector2(player.rb.linearVelocity.x * 1.3f,
+        player.rb.linearVelocity = new Vector2(player.rb.linearVelocity.x * 1.4f,
             player.jumpPower);
     }
     public override void Update()
@@ -292,11 +285,11 @@ public class RollJumpingState : JumpingState
         player.animator.SetFloat("YVelocity", player.rb.linearVelocity.y);
         if (player.rb.linearVelocity.y < 0)
         {
-            ChangeState(new FallingState(player));
+            ChangeState(player.falling);
         }
         else if (player.WallCheck() && player.horizontalMovement != 0)
         {
-            ChangeState(new WallSlidingState(player));
+            ChangeState(player.wallSliding);
         }
     }
 }
@@ -314,18 +307,18 @@ public class FallingState : PlayerStateBase
         player.Flip(player.horizontalMovement);
         if (player.isGrounded())
         {
-            ChangeState(new StandingState(player));
+            ChangeState(player.standing);
         }
         else if (player.WallCheck() && player.horizontalMovement != 0)
         {
-            ChangeState(new WallSlidingState(player));
+            ChangeState(player.wallSliding);
         }
     }
     public override void MoveHandler(float horizontalInput, float verticalInput)
     {
         if (player.nearLadder && Mathf.Abs(verticalInput) > 0f)
         {
-            ChangeState(new ClimbingState(player));
+            ChangeState(player.climbing);
         }
     }
 }
@@ -342,7 +335,7 @@ public class FreeFallingState : FallingState
         player.Flip(player.horizontalMovement);
         if (player.isGrounded())
         {
-            ChangeState(new StandingState(player));
+            ChangeState(player.standing);
         }
     }
 }
@@ -367,11 +360,11 @@ public class WallSlidingState : PlayerStateBase
 
         if (wallSlideTimer < 0.0f || !player.WallCheck())
         {
-            ChangeState(new FallingState(player));
+            ChangeState(player.falling);
         }
         else if (player.isGrounded())
         {
-            ChangeState(new StandingState(player));
+            ChangeState(player.standing);
         }
         else
         {
@@ -385,7 +378,7 @@ public class WallSlidingState : PlayerStateBase
             float direction = player.isFacingRight ? 1 : -1;
             if (player.horizontalMovement * direction < 0)
             {
-                ChangeState(new WallJumpingState(player));
+                ChangeState(player.wallJumping);
             }
         }
     }
@@ -394,7 +387,7 @@ public class WallSlidingState : PlayerStateBase
     {
         if (context.performed)
         {
-            ChangeState(new FreeFallingState(player));
+            ChangeState(player.freeFalling);
         }
     }
 
@@ -402,7 +395,7 @@ public class WallSlidingState : PlayerStateBase
     {
         if (player.nearLadder && Mathf.Abs(verticalInput) > 0f)
         {
-            ChangeState(new ClimbingState(player));
+            ChangeState(player.climbing);
         }
     }
 }
@@ -430,7 +423,7 @@ public class WallJumpingState : JumpingState
     {
         if (player.nearLadder && Mathf.Abs(verticalInput) > 0f)
         {
-            ChangeState(new ClimbingState(player));
+            ChangeState(player.climbing);
         }
     }
 }
@@ -456,30 +449,22 @@ public class ClimbingState : PlayerStateBase
     public override void Update() {
         if (!player.nearLadder)
         {
-            ChangeState(new JumpingState(player));
+            ChangeState(player.jumping);
         }
-    }
-
-    public override void MoveHandler(float horizontalInput, float verticalInput)
-    {
-        if (player.isGrounded() && verticalInput < 0)
+        if (player.isGrounded() && player.verticalMovement < 0)
         {
-            ChangeState(new StandingState(player));
+            ChangeState(player.standing);
         }
     }
     public override void JumpHandler(InputAction.CallbackContext context)
     {
-        ChangeState(new JumpingState(player));
+        ChangeState(player.jumping);
     }
     public override void CrouchHandler(InputAction.CallbackContext context)
     {
         if (context.performed)
         {
-            float direction = player.isFacingRight ? 1 : -1;
-            if (player.horizontalMovement * direction < 0)
-            {
-                ChangeState(new WallJumpingState(player));
-            }
+            ChangeState(player.falling);
         }
     }
 }
@@ -536,12 +521,38 @@ public class PlayerMovement : MonoBehaviour
     public bool nearLadder;
 
     public PlayerStateBase currentState;
+    public StandingState standing;
+    public WalkingState walking;
+    public CrouchingState crouching;
+    public JumpingState jumping;
+    public CrouchJumpingState crouchJumping;
+    public RollingState rolling;
+    public RollJumpingState rollJumping;
+    public FallingState falling;
+    public FreeFallingState freeFalling;
+    public WallSlidingState wallSliding;
+    public WallJumpingState wallJumping;
+    public ClimbingState climbing;
 
     void Start()
     {
         rb = GetComponent<Rigidbody2D>();
         animator = GetComponent<Animator>();
         rb.gravityScale = baseGravity;
+
+        standing = new StandingState(this);
+        walking = new WalkingState(this);
+        crouching = new CrouchingState(this);
+        jumping = new JumpingState(this);
+        crouchJumping = new CrouchJumpingState(this);
+        rolling = new RollingState(this);
+        rollJumping = new RollJumpingState(this);
+        falling = new FallingState(this);
+        freeFalling = new FreeFallingState(this);
+        wallSliding = new WallSlidingState(this);
+        wallJumping = new WallJumpingState(this);
+        climbing = new ClimbingState(this);
+
         currentState = new StandingState(this);
     }
 
