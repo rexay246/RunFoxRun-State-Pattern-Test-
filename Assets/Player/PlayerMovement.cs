@@ -3,6 +3,7 @@ using Unity.VisualScripting;
 using UnityEditor.Experimental;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.VFX;
 
 public abstract class PlayerStateBase
 {
@@ -48,9 +49,9 @@ public class StandingState : PlayerStateBase
     public override void FixedUpdate() { }
     public override void Update()
     {
-        if (player.rb.linearVelocity.y < -0.01)
+        if (Mathf.Abs(player.verticalMovement) > 0.0f && player.nearLadder)
         {
-            ChangeState(player.falling);
+            ChangeState(player.climbing);
         }
     }
     public override void MoveHandler(float horizontalInput, float verticalInput)
@@ -147,6 +148,10 @@ public class CrouchingState : PlayerStateBase
     public override void FixedUpdate() { }
     public override void Update() {
         player.rb.linearVelocity = new Vector2(0, player.rb.linearVelocityY);
+        if (!player.crouchingStillHeld && player.canStand())
+        {
+            ChangeState(player.standing);
+        }
     }
     public override void CrouchHandler(InputAction.CallbackContext context)
     {
@@ -182,6 +187,7 @@ public class JumpingState : PlayerStateBase
 {
     public JumpingState(PlayerMovement _player) : base(_player) { }
     public override void Enter() {
+        AudioManager.instance.PlaySFXClip(player.Jumping, player.transform, 1, 1f, 1f);
         player.animator.SetTrigger("Jump");
         player.smoke.Play();
         player.rb.linearVelocity = new Vector2(player.rb.linearVelocityX, 
@@ -217,6 +223,7 @@ public class CrouchJumpingState : JumpingState
         base(_player) { }
     public override void Enter()
     {
+        AudioManager.instance.PlaySFXClip(player.Jumping, player.transform, 1, 1f, 1f);
         player.animator.SetTrigger("Jump");
         player.smoke.Play();
         player.rb.linearVelocity = new Vector2(player.rb.linearVelocity.x,
@@ -229,6 +236,7 @@ public class RollingState : PlayerStateBase
     public override void Enter()
     {
         player.Roll();
+        AudioManager.instance.PlaySFXClip(player.Rolling, player.transform, 1, 1f, 1f);
         player.animator.SetFloat("YVelocity", 0);
         player.animator.SetBool("IsCrouching", true);
         player.animator.SetBool("IsRolling", true);
@@ -275,6 +283,7 @@ public class RollJumpingState : JumpingState
     { }
     public override void Enter()
     {
+        AudioManager.instance.PlaySFXClip(player.Jumping, player.transform, 1, 1f, 1f);
         player.animator.SetTrigger("Jump");
         player.smoke.Play();
         player.rb.linearVelocity = new Vector2(player.rb.linearVelocity.x * 1.4f,
@@ -360,7 +369,7 @@ public class WallSlidingState : PlayerStateBase
 
         if (wallSlideTimer < 0.0f || !player.WallCheck())
         {
-            ChangeState(player.falling);
+            ChangeState(player.freeFalling);
         }
         else if (player.isGrounded())
         {
@@ -403,7 +412,8 @@ public class WallJumpingState : JumpingState
 {
     public WallJumpingState(PlayerMovement _player) : base(_player) { }
     public override void Enter()
-    {       
+    {
+        AudioManager.instance.PlaySFXClip(player.Jumping, player.transform, 1, 1f, 1f);
         float wallJumpDirection = -player.transform.localScale.x;
         Vector2 wallJumpPower = new Vector2(5f, player.jumpPower);
         player.animator.SetTrigger("Jump");
@@ -506,6 +516,10 @@ public class PlayerMovement : MonoBehaviour
     [Header("Effects")]
     [SerializeField] public ParticleSystem smoke;
     [SerializeField] public TrailRenderer trailRenderer;
+    [SerializeField] public AudioClip Walking;
+    [SerializeField] public AudioClip Jumping;
+    [SerializeField] public AudioClip Rolling;
+    [SerializeField] public AudioClip Climbing;
 
     [SerializeField] public Collider2D standingCollider;
     [SerializeField] public Collider2D crouchingCollider;
@@ -554,6 +568,8 @@ public class PlayerMovement : MonoBehaviour
         climbing = new ClimbingState(this);
 
         currentState = new StandingState(this);
+        StartCoroutine(PlayFootSteps());
+        StartCoroutine(PlayLadder());
     }
 
     void Update()
@@ -680,6 +696,30 @@ public class PlayerMovement : MonoBehaviour
         if (collision.CompareTag("Interactable"))
         {
             nearLadder = false;
+        }
+    }
+
+    IEnumerator PlayFootSteps()
+    {
+        while (true)
+        {
+            if (currentState == walking)
+            {
+                AudioManager.instance.PlaySFXClip(Walking, transform, 1, 0.3f, 1f);
+            }
+            yield return new WaitForSeconds(0.3f);
+        }  
+    }
+
+    IEnumerator PlayLadder()
+    {
+        while (true)
+        {
+            if (currentState == climbing)
+            {
+                AudioManager.instance.PlaySFXClip(Climbing, transform, 1, 0.3f, 1f);
+            }
+            yield return new WaitForSeconds(0.3f);
         }
     }
 }
