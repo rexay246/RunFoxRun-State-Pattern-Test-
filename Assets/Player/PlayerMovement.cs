@@ -42,7 +42,7 @@ public class StandingState : PlayerStateBase
         }
         else if (Mathf.Abs(player.horizontalMovement) > 0.0f)
         {
-            ChangeState(player.walking);
+             ChangeState(player.walking);
         }
     }
     public override void Exit() { }
@@ -340,7 +340,7 @@ public class FreeFallingState : FallingState
         player.rb.linearVelocity = new Vector2(player.horizontalMovement *
             player.moveSpeed, player.rb.linearVelocity.y);
         float direction = player.isFacingRight ? 1 : -1;
-        player.horizontalMovement *= direction;
+        //player.horizontalMovement *= direction;
         player.Flip(player.horizontalMovement);
         if (player.isGrounded())
         {
